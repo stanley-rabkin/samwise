@@ -1,0 +1,20 @@
+{
+  "model": "sonnet",
+  "enabledPlugins": {
+    "telegram@claude-plugins-official": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__claude_ai_Gmail__(send_message|reply|forward)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"<PYTHON>\" -I \"<VAULT>/scripts/send_guard.py\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

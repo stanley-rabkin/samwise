@@ -1,0 +1,15 @@
+{
+  "sign_off_name": "",
+  "closers": ["Best,"],
+  "greeting_regex": "^(Hi|Hello|Dear) [^\\n,]+,$",
+  "forbid_semicolons": false,
+  "forbid_dashes": false,
+  "forbidden_words": [],
+  "hedges": ["no pressure", "no worries if", "sorry to bother", "feel free to ignore"],
+  "never_mention": [],
+  "contact_block_regex": "linkedin\\.com",
+  "name_in_subject_is_error": true,
+  "required_cc": {},
+  "known_recipients_folder": "",
+  "max_reply_words": 150
+}

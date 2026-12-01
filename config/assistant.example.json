@@ -1,0 +1,19 @@
+{
+  "owner_name": "Me",
+  "assistant_name": "Assistant",
+  "timezone": "",
+  "partners": [],
+  "hot_themes": [
+    ["Work", "client|project|report|meeting"],
+    ["Admin", "bill|tax|renew|insurance|appointment"],
+    ["Assistant tooling", "script|job|register|ledger|skill|hook|usage"]
+  ],
+  "self_addresses": [],
+  "approval_window_minutes": 60,
+  "telegram": {
+    "owner_user_id": "",
+    "approval_group_ids": [],
+    "bot_mention": "",
+    "names": {}
+  }
+}

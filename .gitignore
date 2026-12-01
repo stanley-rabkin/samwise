@@ -1,0 +1,33 @@
+# --- Secrets: never commit these ---
+.env
+*.env
+*.cred
+*.key
+*.pem
+secrets/
+client_secret*.json
+*token*.json
+gmail-token*
+
+# --- Personal or machine-specific config (copy the .example files and edit the copies) ---
+config/assistant.json
+config/draft-rules.json
+.claude/bot-settings.json
+.claude/settings.local.json
+jobs/windows/jobs.config.ps1
+
+# --- Job state and logs written at run time ---
+jobs/windows/*.log
+jobs/windows/*-state.json
+jobs/windows/brief-last-run.txt
+logs/*.jsonl
+logs/ledger-state.json
+logs/.ledger.lock
+logs/hot.md
+logs/ledger-flush-unapplied-*.md
+
+# --- Tooling ---
+__pycache__/
+*.pyc
+.obsidian/workspace*.json
+.playwright-mcp/

@@ -30,6 +30,8 @@ function Update-JobSettings {
     $hook = @{ type = 'command'; command = $cmd; timeout = 15 }
     $settings = @{
         env   = @{ ASSISTANT_JOB_RUN = '1' }
+        # No scheduled run may send or trash mail, whatever the global allow list says (deny beats allow).
+        permissions = @{ deny = @('mcp__claude_ai_Gmail__send_message', 'mcp__claude_ai_Gmail__reply', 'mcp__claude_ai_Gmail__forward', 'mcp__claude_ai_Gmail__trash_message', 'mcp__claude_ai_Gmail__trash_thread') }
         hooks = @{ PreToolUse = @(@{ matcher = 'Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell'; hooks = @($hook) }) }
     }
     $json = $settings | ConvertTo-Json -Depth 8

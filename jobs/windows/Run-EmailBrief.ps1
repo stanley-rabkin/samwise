@@ -1,7 +1,7 @@
 # Email brief (registered for 9am and 8pm): everything received since the previous brief, sorted into
 # "needs you" and FYI, plus Gmail DRAFTS for routine replies. One fresh Sonnet run. Nothing is ever sent:
 # the run gets read tools and create_draft only. It starts in this jobs folder, so the vault's deny list does not
-# load here; keep the Gmail send tools out of your global Claude Code allow list.
+# load here; job-settings.json (written by Common.ps1) denies the Gmail send and trash tools instead.
 # Test: powershell -File Run-EmailBrief.ps1 -DryRun [-LookbackHours 24]   (dry run creates no drafts, sends nothing)
 # ASCII-only source.
 

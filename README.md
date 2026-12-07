@@ -4,7 +4,7 @@ A personal assistant you text from your phone, where the model does the thinking
 
 It runs in Claude Code on your own Windows computer. You talk to it on Telegram. It keeps its memory in a folder of Markdown files under git, does routine work on a schedule, and writes email drafts for you to send yourself. This is the reusable part of a setup I run every day, with everything personal taken out. It is a starting point, not a product.
 
-> Built with Claude Code. I described what I wanted and what broke, and Claude Code wrote the code. Not made, reviewed or endorsed by Anthropic.
+> Built with Claude Code. I decided what it does and what it must never do, ran it daily, and Claude Code wrote the code. Not made, reviewed or endorsed by Anthropic.
 
 ## Why it exists
 

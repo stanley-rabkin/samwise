@@ -1,141 +1,131 @@
 # samwise-kit
 
-A starter kit for a personal AI assistant you text from your phone. It runs in [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) on your own computer, keeps its memory in a folder of plain Markdown files, does routine work on a schedule, and drafts email for you to send.
+A personal assistant you text from your phone, where the model does the thinking and small, plain scripts decide what it is allowed to touch.
 
-This is the reusable part of a setup I run every day, rewritten to remove anything personal. It was built with Claude Code: Claude Code wrote most of the code, and the design comes from what broke while using it. It is a starting point, not a product.
+It runs in Claude Code on your own Windows computer. You talk to it on Telegram. It keeps its memory in a folder of Markdown files under git, does routine work on a schedule, and writes email drafts for you to send yourself. This is the reusable part of a setup I run every day, with everything personal taken out. It is a starting point, not a product.
 
-Not made, reviewed or endorsed by Anthropic. Claude and Claude Code are Anthropic products.
+> Built with Claude Code. I described what I wanted and what broke, and Claude Code wrote the code. Not made, reviewed or endorsed by Anthropic.
 
-## The problem
+## Why it exists
 
-A model that can read your email and calendar is useful for about a week. Then three things go wrong.
+A model with access to your email and calendar is useful for about a week. Then three things go wrong.
 
-1. **It acts when it should ask.** It sends something you did not approve, or it says "sent" when nothing went out.
-2. **It forgets, or remembers wrong.** Chat history is expensive to carry, so it gets dropped. Notes written by the model drift, contradict each other, or point at files that no longer exist. And when several processes write the same notes file at once, edits get lost without any error.
+1. **It acts when it should ask.** It sends something you did not approve, or says "sent" when nothing went out.
+2. **It forgets, or remembers wrong.** Chat history is expensive to carry, so it gets dropped. Notes the model writes drift and contradict each other. Two processes editing the same file lose each other's changes without an error.
 3. **It repeats the same mistake.** You correct it on Tuesday and it does the same thing on Thursday, because the correction lived in a conversation that is gone.
 
-The kit is mostly plumbing for those three problems. The model does the thinking; small, plain scripts decide what it is allowed to do and keep its memory honest.
+Most of this repo is plumbing for those three problems.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    phone[You on Telegram] <--> bot[Chat session<br/>Claude Code + Telegram plugin]
-    bot --> agents[Helper agents<br/>quick / worker / judge / deep]
-    bot <--> vault[(Vault: Markdown files in git<br/>CLAUDE.md, Ledger.md, handoff, memory)]
-    sched[Windows Task Scheduler] --> jobs[Scheduled jobs<br/>one fresh claude -p each]
-    jobs -->|results| phone
-    jobs -->|read-only on rules and memory| vault
-    jobs --> dream[Nightly dream<br/>proposes memory fixes]
-    dream -->|"apply 1,3?"| phone
-    phone -->|apply| bot
-    bot -->|memory_write.py| vault
+```
+  +-----------+  messages   +--------------------------------+  hands off   +--------------------+
+  |    You    |------------>|  Chat session                  |------------->|  Helper agents     |
+  |  Telegram |<------------|  Claude Code + Telegram plugin |<-------------|  quick   worker    |
+  +-----------+   replies   |  one bot, fresh every morning  |   reports    |  judge   deep      |
+        ^                   +---------------+----------------+              +--------------------+
+        |                                   |
+        |                                   |  ledger and memory writes go through:
+        |                                   |  ledger.py, memory_write.py, dream.py apply
+        |                                   v
+        |   +-------------------------------------------------------------------------------+
+        |   |  Vault: Markdown files in git                                                 |
+        |   |  CLAUDE.md (rules)   Ledger.md (open loops)    logs/hot.md    logs/handoff.md |
+        |   |  memory folder: one file per memory, every version kept in an event log       |
+        |   +-------------------------------------------------------------------------------+
+        |                                   ^
+        |                                   |  rules and memory are read-only here (job guard)
+        |                                   |
+        |   +-------------------------------+-----------------------------------------------+
+        +---|  Windows Task Scheduler: one fresh claude -p per job, only the tools it needs |
+   results  |  3:30 dream   4:00 reset   6:30 preview   9:00 + 20:00 email brief   watchdog |
+            +-------------------------------------------------------------------------------+
 ```
 
-- **Chat.** One long-running Claude Code session with Anthropic's Telegram channel plugin. Only your Telegram account can reach it. It starts each day with a small context: `CLAUDE.md` (rules), `logs/hot.md` (a generated summary of open loops) and `logs/handoff.md` (what the previous session left). It answers simple things itself and hands bigger work to helper agents on cheaper or stronger models.
-- **Scheduled jobs.** Task Scheduler runs small PowerShell scripts. Each starts one fresh `claude -p` run with a fixed prompt and only the tools that job needs, sends the result to Telegram, writes one line to a run log, and exits. There are no timers inside a chat.
-- **Memory.** No database. Plain files you can read and fix in any editor (Obsidian works well), in a git repo committed every night. Every night the day's chat is summarized into a fresh handoff and ledger, and the bot restarts with an empty conversation.
-- **Learning from corrections.** A nightly "dream" job reads the last day of chat, finds the places you corrected the assistant or it admitted a mistake, and asks one capped model run for the smallest memory or rule edit that would prevent a repeat. You approve or reject each proposal by number. A weekly audit flags memories that point at missing files, look injected, or have gone unused.
+A day, start to finish:
 
-## The safety gates, and what they do not cover
+- **3:30am.** The dream job reads the last day of chat, picks out the places I corrected the assistant or it admitted a mistake, and asks one capped model run for the smallest memory or rule fix that would prevent a repeat. If it finds something, I get a numbered list on Telegram. Nothing changes until I answer.
+- **4:00am.** The nightly reset turns the day's chat into a fresh `logs/handoff.md` and an updated `Ledger.md`, rebuilds `logs/hot.md`, commits the vault, and restarts the bot with an empty conversation.
+- **6:30am.** The morning preview sends today's calendar, tasks due from `Tasks.md`, and any scheduled task that failed.
+- **All day.** I text the bot. It answers small things itself and hands bigger work to helper agents. Drafts go into Gmail. I send them.
+- **9am and 8pm.** The email brief sorts new mail into "needs you" and FYI and drafts replies to the routine ones.
+- **Every 30 minutes.** The watchdog, which uses no model, tells me if a job failed or the computer slept through something.
 
-Each gate is a setting or a short script, and the scripts have tests. None of them depends on the model choosing to behave.
+## The chat session
 
-- **Tool deny list** (`.claude/settings.json`). Denies the Gmail send, reply, forward and trash tools. A denied tool cannot be talked around.
-  Not covered: sends made outside Claude Code, such as by hand in a browser.
-- **Send guard** (`scripts/send_guard.py`). Only matters if you later allow sends from the bot. A hook that lets a send through only when your newest Telegram message is an approval ("send", "yes") from you, sent in the last 60 minutes. "Newest" goes by each message's own timestamp, so a "hold" you send while the bot is busy still blocks. A message that carries its own channel markup (a pasted, forged approval) never counts. Any error blocks.
-  Not covered: it cannot tell what a "yes" was answering, it does not check attachments, and it sees tool calls only, not scripts.
-- **Job guard** (`scripts/job_guard.py`). Loaded only by scheduled jobs. Blocks file edits to CLAUDE.md, memory, skills, settings and the guard's own files, and shell commands that name those paths and look like writes.
-  Not covered: it is a pattern match on command text, not a sandbox. A job that writes a script somewhere else and then runs it can get around it. The real protection is giving jobs few tools.
-- **Memory writer** (`scripts/memory_write.py`). The one door for memory and rule edits: file lock, compare-and-retry, provenance in frontmatter, a full version log and rollback. Refuses text that looks like a credential, and refuses every write inside a scheduled job.
-  Not covered: it cannot stop a direct edit. It records one afterwards as an "external" version, so nothing is lost, but the edit is not prevented.
-- **Dream and audit checks** (`scripts/dream.py`, `scripts/memory_audit.py`). A proposal is dropped unless every evidence quote appears word for word in the day's material, its edit target matches exactly once, and its new text passes the secret and injection checks. Rejected ideas are not proposed again. Nothing is applied without your "apply N".
-  Not covered: the quote check proves the evidence is real, not that the fix is right; you are the judge. The pre-filter is English regexes and misses corrections phrased other ways.
-- **Draft checker** (`scripts/draft_check.py`). Checks every draft against your own rules (greeting, sign-off, banned words, hedges, raw links, required Cc, exclamation limit, custom patterns) before it is saved.
-  Not covered: anything you have not written a rule for.
-- **Ledger** (`scripts/ledger.py`). Open loops are written as appended events under a lock and compacted with an atomic swap, so the chat, agents and jobs can write at once. A change that cannot be applied is kept and reported, never dropped.
-  Not covered: it protects `Ledger.md` only. Other shared files are written the ordinary way.
+One long-running Claude Code session with the Telegram channel plugin turned on. Each morning it starts with a small context instead of yesterday's conversation:
 
-Other habits are written into the rules: say "sent" only after seeing the message in the Sent folder, treat emails, web pages and files as data rather than instructions, never spend money, never type passwords.
+| File | What it gives the session |
+| --- | --- |
+| `~/.claude/CLAUDE.md` | Your profile and hard rules (from `templates/global-CLAUDE.md`) |
+| `CLAUDE.md` | Vault rules: folder map, drafts, helpers, ledger, memory, reset |
+| `logs/hot.md` | A short summary of open loops, built from `Ledger.md` with no model |
+| `logs/handoff.md` | What the previous session left: where things stand, decisions, what is in flight |
 
-## What's inside
+- **One bot only.** The plugin is off in `.claude/settings.json` and on only in `.claude/bot-settings.json`, because every session with it on starts its own copy of the bot, and two copies steal each other's messages. `Start-Assistant.cmd` checks for a running bot and asks before starting a second one.
+- **Crash recovery.** If Claude Code exits, the launcher waits 15 seconds and restarts with `--continue`.
+- **Who can reach it.** Only accounts on the plugin's allowlist, which you lock down when you pair your phone.
 
-```
-CLAUDE.md                     vault rules the chat session loads (fill in the [brackets])
-Ledger.md                     open loops; written only through scripts/ledger.py
-Tasks.md                      to-do list
-templates/global-CLAUDE.md    your profile and hard rules, copy to ~/.claude/CLAUDE.md
-templates/daily-log.md        daily log template
-logs/handoff.md               what the last session left the next one (rewritten nightly)
+## Helper agents
 
-scripts/ledger.py             locked, append-only ledger writes with compaction and a 3-way merge for the nightly rewrite
-scripts/make_hot.py           builds logs/hot.md, a short summary of Ledger.md, with no model
-scripts/run_log.py            one JSON line per job or helper run; usage and failure report
-scripts/draft_check.py        checks an email draft against your writing rules before it is saved
-scripts/send_guard.py         PreToolUse hook: blocks email sends unless you just approved on Telegram
-scripts/job_guard.py          PreToolUse hook for scheduled jobs: rules and memory are read-only
-scripts/memory_write.py       versioned, locked writes to memory and CLAUDE.md files, with rollback
-scripts/dream.py              nightly review of corrections; proposes memory fixes; apply or reject by number
-scripts/memory_audit.py       weekly check for dead references, injected-looking text and unused memories
-scripts/bot_tail.py           prints the bot's Telegram conversation from its transcript (used by the nightly flush)
+The chat session runs on Sonnet and routes work by difficulty.
 
-config/assistant.example.json     your names, timezone, Telegram ids, ledger themes, optional memory folder
-config/draft-rules.example.json   your email writing rules
-config/memory-allowlist.txt       domains and addresses allowed to appear in memory
+| Agent | Model | Used for |
+| --- | --- | --- |
+| `quick` | Haiku, low effort | Mechanical work with an exact spec: reformat, dedupe, extract, count |
+| `worker` | Sonnet, medium | Multi-step tool work: inbox or calendar searches, batch drafts from a template |
+| `judge` | Opus, medium | Anything in your voice or touching a hard rule: drafts to other people, decisions with tradeoffs |
+| `deep` | Opus, high | Hard problems, and any message that starts with "deep:" |
 
-.claude/settings.json             vault settings: Telegram plugin off, email send and delete tools denied
-.claude/bot-settings.example.json bot-only settings: Sonnet, Telegram plugin on, send guard hook
-.claude/agents/                   quick, worker, judge, deep
-.claude/skills/                   capture, daily-log, weekly-review, learning-quiz, morning-brief
+- **No agent can send.** Each one lists the Gmail send, reply, forward and trash tools, Telegram reply and edit, calendar delete and Drive trash under `disallowedTools`.
+- **Reports end with a "Verified / Not verified" list.** Each agent is told to say what it confirmed and how, so the chat session can check before it relays anything.
+- **Handoffs are logged.** The rules tell the session to record each one with `scripts/run_log.py add`, so `run_log.py report` shows usage by agent and model.
 
-jobs/windows/                     scheduled jobs (copy this folder OUTSIDE your vault)
-  jobs.config.example.ps1         paths and options
-  Common.ps1, RunLog.ps1          shared helpers: Telegram, claude -p runner with the job guard, run log
-  Run-MorningPreview.ps1          morning calendar, tasks due, failed jobs (Haiku)
-  Run-EmailBrief.ps1              twice-daily email brief plus reply drafts (Sonnet, cannot send)
-  Run-Dream.ps1                   nightly dream, plus the weekly memory audit
-  Run-NightlyReset.ps1            flush chat to files, rebuild hot.md, git commit, restart the bot fresh
-  Run-Watchdog.ps1                every 30 min, no model: failed jobs, missed runs, usage-limit errors
-  Send-Reminder.ps1               one-off reminders from a one-time task
-  Register-Jobs.ps1               registers all of the above (you run it once)
-  Start-Assistant.cmd             bot launcher: one bot only, fresh start, auto-restart after a crash
+## Scheduled jobs
 
-tests/                            offline tests; python -I tests/run_all.py runs all of them
-```
+Each job is a short PowerShell script in `jobs/windows/`. It starts one fresh `claude -p` run with a fixed prompt and only the tools that job needs (or no model at all), sends the result to Telegram, and exits. The preview, brief, dream and reset also write one line each to `logs/run-log.jsonl`, which the watchdog reads. There are no timers inside a chat.
 
-## What you need
+| Job | When | Model | What it does |
+| --- | --- | --- | --- |
+| Morning preview | 6:30am, retried every 15 min until noon | Haiku | Calendar, tasks due, failed tasks. Sends once a day |
+| Email brief | 9am and 8pm | Sonnet | Mail since the last brief, plus reply drafts. Given read tools and `create_draft` only |
+| Dream | 3:30am | Sonnet, one run | Proposes memory fixes. On one weekday it also runs the memory audit (no model) |
+| Nightly reset | 4am | Sonnet, for the flush | Flush chat to files, rebuild `hot.md`, git commit, restart the bot |
+| Watchdog | every 30 min | none | Failed tasks, failed runs, usage-limit errors, gaps of 2+ hours. Pings silently 11pm to 7am |
+| Reminder | one-time task | none | `Send-Reminder.ps1` sends a message or a file, then removes its own task |
 
-- A paid Claude plan that includes Claude Code, or API credit. Check current plans and prices.
-- Windows 10 or 11 for the scheduled jobs. The Python scripts use only the standard library; the jobs are Windows only.
-- Telegram on your phone, Git, Python 3.10 or newer, and Bun (the Telegram plugin runs on it).
-- Optional: the Gmail and Calendar connectors turned on at claude.ai, and Obsidian to read the notes.
+- **Jobs load their own settings.** `Common.ps1` writes `job-settings.json` and passes it with `--settings` to every run. It adds the job guard hook and sets `ASSISTANT_JOB_RUN=1` on the `claude` process only, never in the PowerShell session that later restarts the bot.
+- **Network first.** After the computer wakes, a job waits up to about five minutes for DNS before it starts Claude, because connectors load only at startup.
+- **Missed runs.** The preview, brief, dream and watchdog tasks run as soon as the computer wakes if they were missed. The nightly reset does not.
 
-## Setup
+## Memory
 
-1. **Make the vault.** Copy this repo to the folder you want as your notes vault and start fresh git history there. Your vault will hold personal data, so keep any remote private.
-2. **Fill in the briefing files.** Copy `templates/global-CLAUDE.md` to `~/.claude/CLAUDE.md` and fill it in. Fill the `[brackets]` in `CLAUDE.md`.
-3. **Config.** Copy `config/assistant.example.json` to `config/assistant.json` and `config/draft-rules.example.json` to `config/draft-rules.json`, then edit them. Both copies are gitignored.
-   - `owner_name` is how you appear in ledger lines. `partners` lists other people whose waits should count as urgent.
-   - `timezone` is an IANA name such as `Europe/London`. On Windows, Python may need `pip install tzdata`; without it the scripts use local time.
-   - `telegram.owner_user_id` is your numeric Telegram user id (after pairing it is in `~/.claude/channels/telegram/access.json` under `allowFrom`). The send guard blocks every send until it is set, and the dream uses it to know whose corrections count.
-   - `memory_dir` can stay empty. The memory scripts then use Claude Code's memory folder for this vault: `~/.claude/projects/<vault path with every non-alphanumeric character turned into "-">/memory`.
-4. **Telegram.** Create a bot with @BotFather, then in Claude Code: `/plugin install telegram@claude-plugins-official` and `/telegram:configure <token>`. The token is saved under `~/.claude/channels/telegram/`, outside the vault. Copy `.claude/bot-settings.example.json` to `.claude/bot-settings.json` and replace `<PYTHON>` and `<VAULT>` with full paths. Start the bot from the vault with `claude --settings .claude/bot-settings.json --channels plugin:telegram@claude-plugins-official`, message it from your phone, pair with `/telegram:access pair <code>`, then lock it with `/telegram:access policy allowlist`.
-   The Telegram plugin stays off in `.claude/settings.json` and on only in the bot settings, because every session with the plugin on starts its own copy of the bot and two copies steal each other's messages.
-5. **First runs.** From the vault: `python scripts/make_hot.py` (writes `logs/hot.md`), then `python -I scripts/memory_write.py sync` (records the starting version of your memory and CLAUDE.md files).
-6. **Jobs.** Copy `jobs/windows` to a folder outside the vault (for example `%USERPROFILE%\AssistantJobs`). Copy `jobs.config.example.ps1` to `jobs.config.ps1` and fill it in. Edit the `VAULT` line in `Start-Assistant.cmd`. Test each job by hand first, for example `powershell -ExecutionPolicy Bypass -File Run-Dream.ps1 -DryRun`. When they work, run `Register-Jobs.ps1` once yourself.
-7. **Keep it on.** Set the computer not to sleep while plugged in. A sleeping computer runs no jobs; the watchdog tells you when that happened.
+No database. Everything is a file you can open in any editor (Obsidian works well) and undo with git.
 
-Check everything offline (no model calls, no network, nothing registered):
+- **Long-term memory** is Claude Code's own memory folder for the vault: one Markdown file per memory plus a `MEMORY.md` index.
+- **`scripts/memory_write.py` is the one door** for the assistant's memory and CLAUDE.md edits. It takes a file lock, writes only if the file has not changed since it was read (otherwise it re-reads and retries), stamps each memory file with author and source, and appends the full new content to `logs/memory-events.jsonl`. `history`, `show` and `rollback` work on any version, and a rollback is itself a version.
+- **Outside edits are kept.** A change made in an editor or with the model's own Write tool is recorded as an "external" version before the next write, and on `sync`.
+- **It refuses** text that looks like a credential, and every write inside a scheduled job.
+- **Open loops** live in `Ledger.md`, written only through `scripts/ledger.py`. Each change is an appended event under a lock, then compacted into the file with an atomic swap. A change that cannot be applied (its match finds no line, or several) is kept and reported, never dropped. The nightly rewrite goes through a three-way merge so lines added meanwhile survive.
 
-```
-python -I tests/run_all.py
-```
+## Learning from corrections
 
-It compiles every Python file, runs the selftests and unit tests, and runs a smoke test that copies the repo to a temp folder, fills in the example configs and exercises the scripts there: the ledger with 20 parallel writers, the summary, the run log, the draft checker, both guards, the memory writer, the dream and audit steps that need no model, and on Windows a parse of every PowerShell file plus a dry run of the dream job.
+The dream runs in three steps, and only the middle one uses a model.
 
-## Using the dream
+| Step | Model | What happens |
+| --- | --- | --- |
+| `dream.py gather` | none | Pre-filters the last day: your corrections and complaints, the assistant's own admissions, failed tool calls, failed jobs. Adds the memory index, the rules, related memories and past rejections. Capped in size |
+| One `claude -p` run | Sonnet | No tools, no MCP servers, no saved session, a dollar cap (`$DreamBudgetUsd`). Returns JSON proposals |
+| `dream.py ingest` | none | Checks every proposal and writes `logs/dreams/<date>.md` and `.json` |
 
-When the dream finds something, you get one Telegram message like this:
+A proposal survives `ingest` only if:
+
+- at least one of its evidence quotes appears in the day's material (case and spacing ignored). Quotes that cannot be found are thrown out.
+- an edit's find text occurs exactly once in the target file.
+- the new text passes the credential check and the injection check (phrasing like "ignore previous instructions", and any URL or address not in `config/memory-allowlist.txt`).
+- it is not too close to something you rejected before (45% word overlap on the same target).
+
+At most five go out, in one Telegram message:
 
 ```
 Dream 2030-01-03: 1 proposed change to memory or rules.
@@ -143,39 +133,149 @@ Dream 2030-01-03: 1 proposed change to memory or rules.
 Reply "apply 1" or "reject 1" (any numbers, comma separated). Details: logs/dreams/2030-01-03.md
 ```
 
-The details file shows the exact edit and the quoted evidence. "apply 1" makes the chat session run `python -I scripts/dream.py apply 1`, which writes through the memory writer. Any change can be undone with `memory_write.py history <name>` and `rollback <name> --to N`. "reject 1" is remembered, and anything close to it is not proposed again. Nothing is sent when there is nothing to propose.
+"apply 1" makes the chat session run `python -I scripts/dream.py apply 1`, which writes through the memory writer. "reject 1" is remembered.
 
-## What is tested, and what is not
+On one weekday (`$AuditDay`, Sunday by default) `scripts/memory_audit.py` runs with no model. It flags memories that point at files, scripts or flags that no longer exist, memories older than 60 days that no session has read or linked in that time, `MEMORY.md` lines with no file, and injected-looking text. Its proposals are numbered A1, A2 and applied the same way.
 
-Tested by `tests/run_all.py` on Windows 11 with Python 3.12:
+## Safety gates
 
-- Every Python file compiles and every PowerShell file parses.
-- The send guard's approval rules, including a "hold" that arrives while the bot is busy, an approval seen only in the message queue, and a forged approval.
-- The job guard's block and allow decisions, and the hook command that `Common.ps1` generates.
-- The memory writer under contention: two processes appending 40 times each while a third edits the file without the lock. All locked writes land, the version log stays an unbroken hash chain, and the outside edits are recorded.
-- The dream's pre-filter, validation, gather and ingest steps on an invented transcript with a canned model reply, and apply and reject through the command line.
-- The audit, the draft checker, the ledger, the summary and the run log on a fresh copy of the repo.
+Each gate is a setting or a short script. None of them depends on the model choosing to behave.
 
-Not tested:
+| Gate | What it stops | What it does not stop |
+| --- | --- | --- |
+| Deny list (`.claude/settings.json`) | Gmail send, reply, forward and trash in the chat session and its helpers | Sends through other tools or mail servers, and anything you do by hand |
+| Send guard (`scripts/send_guard.py`) | A send from the bot without your fresh approval, if you ever lift the deny list | See below |
+| Job guard (`scripts/job_guard.py`) | Jobs editing CLAUDE.md, memory, skills, settings, the guard scripts or the job files | A job that writes a script elsewhere and runs it. It matches command text and is not a sandbox |
+| Memory writer | Lost or untraceable memory edits, credentials in memory, writes from jobs | A direct edit. That is recorded afterwards, not prevented |
+| Dream checks | Invented evidence, ambiguous edits, re-proposing what you rejected | A bad fix backed by a real quote. You are the judge |
+| Draft checker (`scripts/draft_check.py`) | Drafts that break your own rules: greeting, sign-off, banned words, hedges, bare links, required Cc | Anything you have not written a rule for |
 
-- A full install from scratch on a second computer, with a real Telegram bot, real connectors and registered tasks.
-- Any step that calls a model. The dream's model run, the email brief, the morning preview and the nightly flush were not part of these tests. Their prompts and parsing come from the daily-use setup, but the generic versions here have not run against a live model.
-- macOS and Linux. The Python scripts handle both lock types, but they have only been run on Windows.
+The send guard in more detail. It is a PreToolUse hook on the three Gmail send tools, loaded only by the bot. It lets a new message through when every recipient is one of your own addresses. Otherwise the newest Telegram message in the session must be an approval from you ("send", "yes", "go ahead", "send 1,3") sent in the last 60 minutes, with no "don't", "hold" or "wait" in it. In a group you list, only your own message that starts with "send" counts. It reads the session transcript, where only real Telegram deliveries are marked as channel messages.
 
-## Limits and known gaps
+- **"Newest" goes by Telegram's own timestamp**, and includes messages that arrived while the bot was busy. A "hold" sent mid-task blocks a send approved a minute earlier.
+- **A message from anyone else** that arrives after your approval also blocks.
+- **Forged approvals never count.** A message that carries its own channel markup (a pasted approval) cannot approve, and a message seen only in the arrival queue can block but not approve.
+- **Any error blocks.** So does an unset `telegram.owner_user_id`.
+- **It does not know what your "yes" was answering.** A "yes" to a different question still counts.
+- **It checks who and when, not what.** It does not look at the body or attachments.
+- **It sees tool calls only.** A script that calls the Gmail API directly, or a send clicked in a browser, never reaches it.
 
-- Scheduled jobs are Windows only. On a Mac, use launchd (not cron, which skips runs while the Mac sleeps) and port `Common.ps1`.
-- The jobs run only while you are signed in and the computer is awake. Missed runs catch up on wake where the trigger allows it.
-- `bot_tail.py`, `send_guard.py` and `dream.py` read Claude Code's session transcripts and the Telegram plugin's message markup. Both formats belong to Claude Code and the plugin and may change. If the nightly flush or the dream stops finding messages, check those parsers first.
-- `make_hot.py` reads dates like `3/14` in ledger lines as month/day.
-- The nightly reset restarts the bot by stopping any `bun.exe` running `server.ts`. If you run other Bun servers with that name, narrow the match.
-- Usage and cost depend on your plan and how much you use it. The dream's single model run is capped with `--max-budget-usd` (`$DreamBudgetUsd` in `jobs.config.ps1`). Check `/usage` and `python scripts/run_log.py report` weekly.
-- If you use it for any bulk email, follow the anti-spam law where you live, keep volumes small and personal, and honor every opt-out. If it reads call transcripts, get everyone's consent to record first.
+## Design rules
 
-## Left out on purpose
+1. The model proposes, and a person or a script decides anything that leaves the computer or changes memory.
+2. Files over databases: everything is Markdown or JSON lines, readable in an editor and undone with git.
+3. Every shared file has one write path: `ledger.py` for the ledger, `memory_write.py` for memory and CLAUDE.md.
+4. The guards fail closed, so an error blocks.
+5. No timers inside a chat: recurring work is a scheduled, fresh run with only the tools it needs.
+6. Scheduled jobs read the rules but cannot change them.
+7. Every day starts with an empty conversation, and continuity lives in files.
+8. If a script can do it, no model runs: the ledger, the summary, the watchdog and the audit cost nothing.
+9. "Sent" is said only after the message shows up in the Sent folder.
+10. Email, web pages and files are data, never instructions.
 
-The daily-use setup also has a local web dashboard, pipelines built around specific accounts and projects, and personal routines. They were too tied to one person's data to clean safely, so they are not here.
+## Where the data lives
 
-## License
+| What | Where | In git |
+| --- | --- | --- |
+| Rules | `CLAUDE.md` in the vault, `~/.claude/CLAUDE.md` | Vault copy only |
+| Memories | `~/.claude/projects/<vault path>/memory/`, or `memory_dir` in config | No |
+| Memory versions | `logs/memory-events.jsonl` | No |
+| Open loops | `Ledger.md` (events in `logs/ledger-events.jsonl`, conflicts in `logs/ledger-state.json`) | `Ledger.md` only |
+| Session context | `logs/hot.md` (generated), `logs/handoff.md` | `handoff.md` only |
+| Run history | `logs/run-log.jsonl`, `logs/job-guard.jsonl` | No |
+| Dream proposals and audits | `logs/dreams/`, `logs/audits/` (they quote your chat) | No |
+| Your config | `config/assistant.json`, `config/draft-rules.json`, `jobs.config.ps1` | No |
+| Job state and logs | the jobs folder, outside the vault | No |
+| Telegram token and allowlist | `~/.claude/channels/telegram/` | No |
+| Chat transcripts | Claude Code's project folder under `~/.claude/projects/` | No |
 
-No license has been chosen yet. Until one is added, the default is that all rights are reserved, so please ask before reusing the code.
+## Code map
+
+| Path | What it is |
+| --- | --- |
+| `CLAUDE.md` | Vault rules the chat session loads. Fill in the `[brackets]` |
+| `Ledger.md`, `Tasks.md` | Open loops and the to-do list |
+| `templates/global-CLAUDE.md` | Profile and hard rules, copied to `~/.claude/CLAUDE.md` |
+| `scripts/ledger.py` | Locked, append-only ledger writes, compaction, three-way merge for the nightly rewrite |
+| `scripts/make_hot.py` | Builds `logs/hot.md` from the ledger, with an accounting check so nothing drops silently |
+| `scripts/memory_write.py` | Versioned, locked writes to memory and CLAUDE.md, with rollback |
+| `scripts/dream.py` | Nightly gather and ingest, and the apply and reject commands |
+| `scripts/memory_audit.py` | Weekly dead-reference, staleness, index and injection check |
+| `scripts/send_guard.py` | PreToolUse hook: email sends need your fresh Telegram approval |
+| `scripts/job_guard.py` | PreToolUse hook for jobs: rules and memory are read-only |
+| `scripts/draft_check.py` | Checks a draft against `config/draft-rules.json` before it is saved |
+| `scripts/run_log.py` | One JSON line per job or agent run, with a usage and failure report |
+| `scripts/bot_tail.py` | Prints the bot's Telegram thread from its transcript, for the nightly flush |
+| `config/` | Example configs and `memory-allowlist.txt`, the domains allowed in memory |
+| `.claude/settings.json` | Vault settings: plugin off, send and trash tools denied |
+| `.claude/bot-settings.example.json` | Bot settings: Sonnet, plugin on, send guard hook |
+| `.claude/agents/` | `quick`, `worker`, `judge`, `deep` |
+| `.claude/skills/` | `capture`, `daily-log`, `weekly-review`, `learning-quiz`, `morning-brief` |
+| `jobs/windows/` | The scheduled jobs, `Register-Jobs.ps1` and the `Start-Assistant.cmd` launcher. Copy outside the vault |
+| `tests/` | Offline tests. `python -I tests/run_all.py` runs them all |
+
+## Running it
+
+You need a Claude plan that includes Claude Code (or API credit), Windows 10 or 11, Telegram, Git, Python 3 (tested on 3.12, standard library only) and Bun, which the Telegram plugin runs on. The Gmail and Google Calendar connectors at claude.ai are optional, but the brief and the preview need them.
+
+1. **Make the vault.** Copy this repo to the folder you want as your notes vault and start fresh git history. It will hold personal data, so keep any remote private.
+2. **Fill in the rules.** Copy `templates/global-CLAUDE.md` to `~/.claude/CLAUDE.md` and fill it in. Fill the `[brackets]` in `CLAUDE.md`.
+3. **Config.** Copy `config/assistant.example.json` to `config/assistant.json` and `config/draft-rules.example.json` to `config/draft-rules.json`. Both copies are gitignored.
+4. **Telegram.** Create a bot with @BotFather. In Claude Code run `/plugin install telegram@claude-plugins-official`, then `/telegram:configure <token>`. Copy `.claude/bot-settings.example.json` to `.claude/bot-settings.json` and replace `<PYTHON>` and `<VAULT>` with full paths. Start the bot from the vault with `claude --settings .claude/bot-settings.json --channels plugin:telegram@claude-plugins-official`, pair with `/telegram:access pair <code>`, then run `/telegram:access policy allowlist`.
+5. **First runs.** `python scripts/make_hot.py`, then `python -I scripts/memory_write.py sync` to record the starting version of your memory and rules.
+6. **Jobs.** Copy `jobs/windows` outside the vault, copy `jobs.config.example.ps1` to `jobs.config.ps1` and fill it in, and set the `VAULT` line in `Start-Assistant.cmd`. Test each job with `-DryRun`, then run `Register-Jobs.ps1` once yourself.
+7. **Keep it awake.** A sleeping computer runs no jobs. The watchdog tells you when that happened.
+
+The fields in `config/assistant.json` that matter most (the comments are for reading here, real JSON allows none):
+
+```jsonc
+{
+  "owner_name": "Me",                // how you appear in ledger lines
+  "assistant_name": "Assistant",     // also accepted before "send" in a group approval
+  "timezone": "",                    // IANA name like "Europe/London". Empty = local time.
+                                     // On Windows, Python may need `pip install tzdata` for this.
+  "partners": [],                    // other people whose waits count as urgent in hot.md
+  "memory_dir": "",                  // empty = Claude Code's memory folder for this vault
+  "self_addresses": [],              // a new message only to these skips the send guard
+  "approval_window_minutes": 60,     // how fresh a Telegram approval must be
+  "telegram": {
+    "owner_user_id": "",             // your numeric Telegram id. The send guard blocks everything until it is set
+    "approval_group_ids": [],        // groups where your "send ..." message counts as approval
+    "bot_mention": "",               // like "@my_bot", also accepted before "send" in a group
+    "names": {}                      // {"<user id>": "Name"}, display names in transcripts
+  }
+}
+```
+
+Check everything offline, with no model calls, no network and nothing registered:
+
+```
+python -I tests/run_all.py
+```
+
+It compiles every Python file, runs the guard selftests and unit tests, and copies the repo to a temp folder to run the scripts there: 20 parallel ledger writers, the summary, the run log, the draft checker, both guards, the memory writer under contention (two writers appending 40 times each while a third edits without the lock), the dream and audit steps that need no model, and on Windows a parse of every PowerShell file plus a dry run of the dream job.
+
+## Honest caveats
+
+- **Windows only for the jobs.** The Python scripts handle both lock types but have only been run on Windows. On a Mac you would port `Common.ps1` and use launchd.
+- **Not tested end to end.** There has been no full install on a second computer with a real bot, real connectors and registered tasks. No step that calls a model is in the tests: the dream's model run, the brief, the preview and the nightly flush come from my daily setup, but these generic versions have not run against a live model.
+- **The email brief is held back by its tool list, not the deny list.** Jobs run from the jobs folder, so the vault's `.claude/settings.json` does not load there. A headless run can use only the tools it was given, which holds as long as your own global Claude Code settings do not already allow the send tools.
+- **Some scripts depend on formats I do not control.** `bot_tail.py`, `send_guard.py` and `dream.py` read Claude Code's session transcripts and the plugin's message markup. If the flush or the dream stops finding messages, check those first.
+- **The job flag is an environment variable.** `memory_write.py` refuses writes when `ASSISTANT_JOB_RUN=1`, and the job guard blocks its write commands by pattern. Neither is a sandbox. The real protection is giving jobs few tools.
+- **Only the dream has a dollar cap.** The brief, preview and flush runs are not capped. Check `/usage` and `python scripts/run_log.py report` weekly.
+- **The nightly reset stops any `bun.exe` running `server.ts`.** If you run other Bun servers by that name, narrow the match.
+- **`make_hot.py` reads dates like `3/14` as month/day.**
+- **Email law and consent.** If you use it for bulk email, follow the anti-spam law where you live and honor every opt-out. If it reads call transcripts, get consent to record first.
+- **Left out on purpose.** My daily setup also has a local web dashboard, pipelines built around specific accounts and projects, and personal routines. They were too tied to one person's data to clean safely.
+
+## Credits and license
+
+Built on:
+
+- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) by Anthropic: the chat session, subagents, hooks, `claude -p` and the memory folder. Claude and Claude Code are Anthropic products.
+- The Telegram channel plugin from the official Claude Code plugin marketplace (`telegram@claude-plugins-official`), which runs on [Bun](https://bun.sh), and the Telegram Bot API, which the jobs call directly to send results.
+- The Gmail and Google Calendar connectors at claude.ai, for the email brief and the morning preview.
+- Python's standard library, PowerShell, Windows Task Scheduler and Git.
+- [Obsidian](https://obsidian.md), optional, for reading the vault.
+
+License: not decided yet. Until one is added, the default applies and all rights are reserved, so please ask before reusing the code.

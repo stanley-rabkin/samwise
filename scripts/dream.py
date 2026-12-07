@@ -12,8 +12,8 @@ Flow (jobs/windows/Run-Dream.ps1, nightly before the reset):
               ("that's on me"), and the failures. Adds the memory index, the vault rules, the memories closest to
               the material, earlier nights' corrections and past rejections. Capped in size.
   2. one `claude -p` run with no tools and a hard budget returns JSON proposals.
-  3. ingest   free Python. Checks every proposal: each evidence quote must appear word for word in the material, an
-              edit's find text must exist exactly once, new text must pass the secret and injection checks, and
+  3. ingest   free Python. Checks every proposal: evidence quotes not found in the material (case and spacing ignored)
+              are dropped and a proposal with none left is dropped, an edit's find text must exist exactly once, new text must pass the secret and injection checks, and
               anything close to a rejected proposal is dropped. Writes logs/dreams/YYYY-MM-DD.md (to read) and .json
               (to apply), and prints the short Telegram summary (empty = send nothing).
 Applying happens only in the chat session, when the owner says "apply 1,3" / "reject 2":

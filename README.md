@@ -18,29 +18,10 @@ Most of this repo is plumbing for those three problems.
 
 ## How it works
 
-```
-  +-----------+  messages   +--------------------------------+  hands off   +--------------------+
-  |    You    |------------>|  Chat session                  |------------->|  Helper agents     |
-  |  Telegram |<------------|  Claude Code + Telegram plugin |<-------------|  quick   worker    |
-  +-----------+   replies   |  one bot, fresh every morning  |   reports    |  judge   deep      |
-        ^                   +---------------+----------------+              +--------------------+
-        |                                   |
-        |                                   |  ledger and memory writes go through:
-        |                                   |  ledger.py, memory_write.py, dream.py apply
-        |                                   v
-        |   +-------------------------------------------------------------------------------+
-        |   |  Vault: Markdown files in git                                                 |
-        |   |  CLAUDE.md (rules)   Ledger.md (open loops)    logs/hot.md    logs/handoff.md |
-        |   |  memory folder: one file per memory, every version kept in an event log       |
-        |   +-------------------------------------------------------------------------------+
-        |                                   ^
-        |                                   |  rules and memory are read-only here (job guard)
-        |                                   |
-        |   +-------------------------------+-----------------------------------------------+
-        +---|  Windows Task Scheduler: one fresh claude -p per job, only the tools it needs |
-   results  |  3:30 dream   4:00 reset   6:30 preview   9:00 + 20:00 email brief   watchdog |
-            +-------------------------------------------------------------------------------+
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img src="docs/architecture.svg" alt="System overview. You text the chat session on Telegram. The chat session (Claude Code on Sonnet) hands work to four helper agents, none of which can send email. Ledger and memory writes go through ledger.py, memory_write.py and dream.py apply into the vault: CLAUDE.md, Ledger.md, logs/hot.md, logs/handoff.md, plus Claude Code's memory folder. Windows Task Scheduler runs the dream at 3:30, the nightly reset at 4:00, the morning preview at 6:30, the email brief at 9:00 and 20:00, and a watchdog every 30 minutes with no model. Jobs cannot edit rules or memory and send their results to you on Telegram.">
+</picture>
 
 A day, start to finish:
 
@@ -112,6 +93,11 @@ No database. Everything is a file you can open in any editor (Obsidian works wel
 
 The dream runs in three steps, and only the middle one uses a model.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dream-loop-dark.svg">
+  <img src="docs/dream-loop.svg" alt="The nightly learning loop. dream.py gather, with no model, reads the last day of chat, failed tool calls, failed jobs, the memory index, the rules and past rejections. One claude -p run on Sonnet with no tools, no MCP servers, no saved session and a dollar cap returns proposals. dream.py ingest, with no model, checks each one. Up to five reach you on Telegram, and nothing changes until you answer. apply goes through memory_write.py, which versions every write. reject goes to rejected.jsonl and is not proposed again. On one weekday memory_audit.py, with no model, adds proposals A1, A2 the same way.">
+</picture>
+
 | Step | Model | What happens |
 | --- | --- | --- |
 | `dream.py gather` | none | Pre-filters the last day: your corrections and complaints, the assistant's own admissions, failed tool calls, failed jobs. Adds the memory index, the rules, related memories and past rejections. Capped in size |
@@ -149,6 +135,11 @@ Each gate is a setting or a short script. None of them depends on the model choo
 | Memory writer | Lost or untraceable memory edits, credentials in memory, writes from jobs | A direct edit. That is recorded afterwards, not prevented |
 | Dream checks | Invented evidence, ambiguous edits, re-proposing what you rejected | A bad fix backed by a real quote. You are the judge |
 | Draft checker (`scripts/draft_check.py`) | Drafts that break your own rules: greeting, sign-off, banned words, hedges, bare links, required Cc | Anything you have not written a rule for |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/send-gate-dark.svg">
+  <img src="docs/send-gate.svg" alt="How an email send is gated. A Gmail send, reply or forward call is blocked by the deny list in the chat session, every helper and every job. Only if you remove the send tools from the bot's deny list does the send guard run. A new message only to your own addresses is allowed. Otherwise it is blocked unless your Telegram id is set and the newest Telegram message is a real delivery from you, in your direct chat or a listed group, sent in the last 60 minutes, with no word like hold or wait, that reads as an OK. Any error blocks. Not covered: scripts calling the Gmail API directly, sends clicked in a browser, the body and attachments, which question your yes answered, and mail you send yourself.">
+</picture>
 
 The send guard in more detail. It is a PreToolUse hook on the three Gmail send tools, loaded only by the bot. It lets a new message through when every recipient is one of your own addresses. Otherwise the newest Telegram message in the session must be an approval from you ("send", "yes", "go ahead", "send 1,3") sent in the last 60 minutes, with no "don't", "hold" or "wait" in it. In a group you list, only your own message that starts with "send" counts. It reads the session transcript, where only real Telegram deliveries are marked as channel messages.
 

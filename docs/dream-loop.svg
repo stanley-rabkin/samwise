@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="630" viewBox="0 0 960 630" role="img" aria-labelledby="dream-title dream-desc">
+  <title id="dream-title">The nightly learning loop</title>
+  <desc id="dream-desc">Each night dream.py gather, with no model, reads the last day of Telegram chat, failed tool calls and failed jobs, keeps corrections, admissions and failures, adds the memory index, the rules and past rejections, and caps the size. One claude -p run on Sonnet with no tools, no MCP servers, no saved session and a dollar cap returns JSON proposals. dream.py ingest, with no model, keeps a proposal only if an evidence quote is found in the material, its find text occurs once, it passes the credential and injection checks, and it is not close to an earlier rejection. At most five go to Telegram in one message. Nothing changes until you answer. apply goes through memory_write.py, which versions every write and can roll back. reject goes to rejected.jsonl and is not proposed again. On one weekday memory_audit.py, with no model, adds proposals A1, A2 the same way.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .frame { fill: none; stroke: #d0d7de; }
+    .box { fill: #f6f8fa; stroke: #d0d7de; }
+    .cell { fill: #ffffff; stroke: #d8dee4; }
+    .rule { fill: none; stroke: #d0d7de; }
+    .a-model { fill: #0969da; }
+    .a-script { fill: #1f2328; }
+    .a-data { fill: #afb8c1; }
+    .a-ok { fill: #1a7f37; }
+    .a-no { fill: #cf222e; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif; }
+    .t { font-size: 14.5px; font-weight: 600; fill: #1f2328; }
+    .b { font-size: 13px; fill: #1f2328; }
+    .s { font-size: 12.5px; fill: #59636e; }
+    .n { font-size: 11.5px; fill: #59636e; }
+    .m { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12.5px; fill: #1f2328; }
+    .mt { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 13px; font-weight: 600; fill: #1f2328; }
+    .cs { font-size: 12px; fill: #59636e; }
+    .cell-out { fill: #ffffff; stroke: #8c959f; stroke-dasharray: 3 3; }
+    .ms { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12px; fill: #59636e; }
+    .lab { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; fill: #818b98; }
+    .tag-ok { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: #1a7f37; }
+    .tag-no { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: #cf222e; }
+    .edge { fill: none; stroke: #8c959f; stroke-width: 1.25; }
+    .dash { stroke-dasharray: 4 4; }
+    .e-ok { fill: none; stroke: #1a7f37; stroke-width: 1.25; }
+    .e-no { fill: none; stroke: #cf222e; stroke-width: 1.25; }
+    .o-ok { fill: none; stroke: #1a7f37; }
+    .o-no { fill: none; stroke: #cf222e; }
+    .ah { fill: #8c959f; }
+    .ah-ok { fill: #1a7f37; }
+    .ah-no { fill: #cf222e; }
+    .dot { fill: #818b98; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah-ok"/></marker>
+    <marker id="ah-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah-no"/></marker>
+  </defs>
+  <rect width="960" height="630" class="bg"/>
+  <rect x="0.5" y="0.5" width="959" height="629" class="frame"/>
+  <text x="32" y="38" class="lab">SAMWISE  /  NIGHTLY LEARNING LOOP</text>
+  <rect x="533" y="33" width="18" height="2" class="a-model"/>
+  <text x="559" y="38" class="n">Model run</text>
+  <rect x="643" y="33" width="18" height="2" class="a-script"/>
+  <text x="669" y="38" class="n">Plain script, no model</text>
+  <rect x="814" y="33" width="18" height="2" class="a-data"/>
+  <text x="840" y="38" class="n">Files and people</text>
+  <path d="M32,54.5 L928,54.5" class="rule"/>
+  <!-- Top row: gather, model, ingest -->
+  <rect x="32.5" y="84.5" width="187" height="149" class="box"/>
+  <rect x="32" y="84" width="188" height="2" class="a-data"/>
+  <text x="48" y="114" class="t">Inputs</text>
+  <text x="48" y="138" class="s">The last day of chat</text>
+  <text x="48" y="155" class="s">Failed tool calls</text>
+  <text x="48" y="172" class="s">Failed jobs</text>
+  <text x="48" y="189" class="s">Memory index, rules</text>
+  <rect x="268.5" y="84.5" width="187" height="149" class="box"/>
+  <rect x="268" y="84" width="188" height="2" class="a-script"/>
+  <text x="284" y="114" class="mt">dream.py gather</text>
+  <text x="284" y="138" class="s">Keeps corrections,</text>
+  <text x="284" y="155" class="s">admissions and failures</text>
+  <text x="284" y="172" class="s">Adds related memories</text>
+  <text x="284" y="189" class="s">Capped in size</text>
+  <rect x="504.5" y="84.5" width="187" height="149" class="box"/>
+  <rect x="504" y="84" width="188" height="2" class="a-model"/>
+  <text x="520" y="114" class="mt">One claude -p run</text>
+  <text x="520" y="138" class="s">Sonnet, no tools</text>
+  <text x="520" y="155" class="s">No MCP servers</text>
+  <text x="520" y="172" class="s">No saved session</text>
+  <text x="520" y="189" class="s">A dollar cap</text>
+  <text x="520" y="206" class="s">Returns proposals</text>
+  <rect x="740.5" y="84.5" width="187" height="149" class="box"/>
+  <rect x="740" y="84" width="188" height="2" class="a-script"/>
+  <text x="756" y="114" class="mt">dream.py ingest</text>
+  <text x="756" y="138" class="s">Evidence quote found</text>
+  <text x="756" y="155" class="s">Find text found once</text>
+  <text x="756" y="172" class="s">Credential check</text>
+  <text x="756" y="189" class="s">Injection check</text>
+  <text x="756" y="206" class="s">Not like a rejection</text>
+  <path d="M220,159.0 L268,159.0" class="edge" marker-end="url(#ah)"/>
+  <path d="M456,159.0 L504,159.0" class="edge" marker-end="url(#ah)"/>
+  <path d="M692,159.0 L740,159.0" class="edge" marker-end="url(#ah)"/>
+  <!-- Bottom row: Telegram, you, outcomes -->
+  <rect x="740.5" y="314.5" width="187" height="139" class="box"/>
+  <rect x="740" y="314" width="188" height="2" class="a-data"/>
+  <text x="756" y="344" class="t">Telegram</text>
+  <text x="756" y="368" class="s">Up to five proposals</text>
+  <text x="756" y="385" class="s">in one message</text>
+  <text x="756" y="402" class="s">Nothing changes</text>
+  <text x="756" y="419" class="s">until you answer</text>
+  <rect x="504.5" y="314.5" width="187" height="139" class="box"/>
+  <rect x="504" y="314" width="188" height="2" class="a-data"/>
+  <text x="520" y="344" class="t">You</text>
+  <text x="520" y="370" class="m">apply 1,3</text>
+  <text x="520" y="390" class="m">reject 2</text>
+  <text x="520" y="416" class="s">The chat session runs</text>
+  <text x="520" y="433" class="s">the command</text>
+  <rect x="268.5" y="314.5" width="187" height="61" class="box"/>
+  <rect x="268" y="314" width="188" height="2" class="a-script"/>
+  <text x="284" y="340" class="mt">rejected.jsonl</text>
+  <text x="284" y="360" class="s">Not proposed again</text>
+  <rect x="268.5" y="392.5" width="187" height="61" class="box"/>
+  <rect x="268" y="392" width="188" height="2" class="a-script"/>
+  <text x="284" y="418" class="mt">memory_write.py</text>
+  <text x="284" y="438" class="s">Versioned, can roll back</text>
+  <rect x="32.5" y="314.5" width="187" height="139" class="box"/>
+  <rect x="32" y="314" width="188" height="2" class="a-data"/>
+  <text x="48" y="344" class="t">Memory and rules</text>
+  <text x="48" y="368" class="s">Memory folder</text>
+  <text x="48" y="385" class="s">CLAUDE.md</text>
+  <text x="48" y="402" class="s">Read by the next</text>
+  <text x="48" y="419" class="s">session and next dream</text>
+  <path d="M834.0,234 L834.0,314" class="edge" marker-end="url(#ah)"/>
+  <path d="M740,384 L692,384" class="edge" marker-end="url(#ah)"/>
+  <path d="M504,345.0 L456,345.0" class="edge" marker-end="url(#ah)"/>
+  <text x="480.0" y="338.0" class="n" text-anchor="middle">reject</text>
+  <path d="M504,423.0 L456,423.0" class="edge" marker-end="url(#ah)"/>
+  <text x="480.0" y="416.0" class="n" text-anchor="middle">apply</text>
+  <path d="M362.0,314 L362.0,234" class="edge" marker-end="url(#ah)"/>
+  <text x="372.0" y="278.0" class="n">past rejections</text>
+  <path d="M268,423.0 L220,423.0" class="edge" marker-end="url(#ah)"/>
+  <path d="M126.0,314 L126.0,234" class="edge" marker-end="url(#ah)"/>
+  <text x="136.0" y="278.0" class="n">read each night</text>
+  <!-- Weekly memory audit -->
+  <rect x="740.5" y="510.5" width="187" height="87" class="box"/>
+  <rect x="740" y="510" width="188" height="2" class="a-script"/>
+  <text x="756" y="540" class="mt">memory_audit.py</text>
+  <text x="756" y="564" class="s">One weekday, no model</text>
+  <text x="756" y="581" class="s">Proposes A1, A2</text>
+  <path d="M834.0,510 L834.0,454" class="edge" marker-end="url(#ah)"/>
+  <text x="32" y="550" class="n">Only the claude -p run uses a model. Gather, ingest, apply and rollback are plain Python.</text>
+  <text x="32" y="568" class="n">The job proposes and never edits memory or rules itself.</text>
+</svg>

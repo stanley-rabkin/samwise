@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="790" viewBox="0 0 960 790" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Samwise system overview</title>
+  <desc id="arch-desc">You text a chat session on Telegram. The chat session runs in Claude Code on Sonnet and hands work to four helper agents (quick on Haiku, worker on Sonnet, judge and deep on Opus), none of which can send email. Writes to the ledger and memory go through one script each: ledger.py, memory_write.py and dream.py apply. The vault is Markdown in git: CLAUDE.md rules, Ledger.md open loops, logs/hot.md built with no model, logs/handoff.md, and a memory folder that keeps every version. Windows Task Scheduler runs one fresh claude -p per job: dream at 3:30, nightly reset at 4:00, morning preview at 6:30, email brief at 9:00 and 20:00, and a watchdog every 30 minutes with no model. Jobs can read rules and memory but not edit them, and send their results to you through the Telegram Bot API.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .frame { fill: none; stroke: #d0d7de; }
+    .box { fill: #f6f8fa; stroke: #d0d7de; }
+    .cell { fill: #ffffff; stroke: #d8dee4; }
+    .rule { fill: none; stroke: #d0d7de; }
+    .a-model { fill: #0969da; }
+    .a-script { fill: #1f2328; }
+    .a-data { fill: #afb8c1; }
+    .a-ok { fill: #1a7f37; }
+    .a-no { fill: #cf222e; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif; }
+    .t { font-size: 14.5px; font-weight: 600; fill: #1f2328; }
+    .b { font-size: 13px; fill: #1f2328; }
+    .s { font-size: 12.5px; fill: #59636e; }
+    .n { font-size: 11.5px; fill: #59636e; }
+    .m { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12.5px; fill: #1f2328; }
+    .mt { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 13px; font-weight: 600; fill: #1f2328; }
+    .cs { font-size: 12px; fill: #59636e; }
+    .cell-out { fill: #ffffff; stroke: #8c959f; stroke-dasharray: 3 3; }
+    .ms { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12px; fill: #59636e; }
+    .lab { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; fill: #818b98; }
+    .tag-ok { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: #1a7f37; }
+    .tag-no { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: #cf222e; }
+    .edge { fill: none; stroke: #8c959f; stroke-width: 1.25; }
+    .dash { stroke-dasharray: 4 4; }
+    .e-ok { fill: none; stroke: #1a7f37; stroke-width: 1.25; }
+    .e-no { fill: none; stroke: #cf222e; stroke-width: 1.25; }
+    .o-ok { fill: none; stroke: #1a7f37; }
+    .o-no { fill: none; stroke: #cf222e; }
+    .ah { fill: #8c959f; }
+    .ah-ok { fill: #1a7f37; }
+    .ah-no { fill: #cf222e; }
+    .dot { fill: #818b98; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah-ok"/></marker>
+    <marker id="ah-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="ah-no"/></marker>
+  </defs>
+  <rect width="960" height="790" class="bg"/>
+  <rect x="0.5" y="0.5" width="959" height="789" class="frame"/>
+  <text x="32" y="38" class="lab">SAMWISE  /  SYSTEM OVERVIEW</text>
+  <rect x="533" y="33" width="18" height="2" class="a-model"/>
+  <text x="559" y="38" class="n">Model run</text>
+  <rect x="643" y="33" width="18" height="2" class="a-script"/>
+  <text x="669" y="38" class="n">Plain script, no model</text>
+  <rect x="814" y="33" width="18" height="2" class="a-data"/>
+  <text x="840" y="38" class="n">Files and people</text>
+  <path d="M32,54.5 L928,54.5" class="rule"/>
+  <!-- You -->
+  <rect x="32.5" y="84.5" width="175" height="147" class="box"/>
+  <rect x="32" y="84" width="176" height="2" class="a-data"/>
+  <text x="48" y="116" class="t">You</text>
+  <text x="48" y="142" class="s">Telegram on</text>
+  <text x="48" y="160" class="s">your phone</text>
+  <text x="48" y="214" class="n">You send every email</text>
+  <!-- Chat session -->
+  <rect x="304.5" y="84.5" width="319" height="147" class="box"/>
+  <rect x="304" y="84" width="320" height="2" class="a-model"/>
+  <text x="320" y="116" class="t">Chat session</text>
+  <text x="320" y="142" class="s">Claude Code with the Telegram plugin</text>
+  <text x="320" y="160" class="s">Sonnet. A fresh conversation each day</text>
+  <text x="320" y="178" class="s">Restarts itself if Claude Code exits</text>
+  <text x="320" y="214" class="n">One bot only</text>
+  <!-- Helper agents -->
+  <rect x="720.5" y="84.5" width="207" height="147" class="box"/>
+  <rect x="720" y="84" width="208" height="2" class="a-model"/>
+  <text x="736" y="116" class="t">Helper agents</text>
+  <text x="736" y="142" class="m">quick</text>
+  <text x="820" y="142" class="s">Haiku</text>
+  <text x="736" y="160" class="m">worker</text>
+  <text x="820" y="160" class="s">Sonnet</text>
+  <text x="736" y="178" class="m">judge</text>
+  <text x="820" y="178" class="s">Opus</text>
+  <text x="736" y="196" class="m">deep</text>
+  <text x="820" y="196" class="s">Opus</text>
+  <text x="736" y="214" class="n">None can send email</text>
+  <!-- Row 1 edges -->
+  <text x="256.0" y="138" class="n" text-anchor="middle">messages</text>
+  <path d="M208,146 L304,146" class="edge" marker-end="url(#ah)"/>
+  <text x="256.0" y="178" class="n" text-anchor="middle">replies</text>
+  <path d="M304,186 L208,186" class="edge" marker-end="url(#ah)"/>
+  <text x="672.0" y="138" class="n" text-anchor="middle">hands off</text>
+  <path d="M624,146 L720,146" class="edge" marker-end="url(#ah)"/>
+  <text x="672.0" y="178" class="n" text-anchor="middle">reports</text>
+  <path d="M720,186 L624,186" class="edge" marker-end="url(#ah)"/>
+  <!-- Write path -->
+  <path d="M464,232 L464,280" class="edge" marker-end="url(#ah)"/>
+  <rect x="264.5" y="280.5" width="399" height="59" class="box"/>
+  <rect x="264" y="280" width="400" height="2" class="a-script"/>
+  <text x="464" y="305" class="s" text-anchor="middle">One write path per shared file</text>
+  <text x="464" y="325" class="m" text-anchor="middle">ledger.py   memory_write.py   dream.py apply</text>
+  <!-- Vault -->
+  <path d="M464,340 L464,380" class="edge" marker-end="url(#ah)"/>
+  <rect x="104.5" y="380.5" width="823" height="135" class="box"/>
+  <rect x="104" y="380" width="824" height="2" class="a-data"/>
+  <text x="120" y="410" class="t">Vault</text>
+  <text x="170" y="410" class="s">Markdown files in git, plus Claude Code's memory folder</text>
+  <rect x="120.5" y="426.5" width="147" height="73" class="cell"/>
+  <text x="132" y="450" class="m">CLAUDE.md</text>
+  <text x="132" y="468" class="cs">Rules</text>
+  <text x="132" y="486" class="cs">Read-only for jobs</text>
+  <rect x="281.5" y="426.5" width="147" height="73" class="cell"/>
+  <text x="293" y="450" class="m">Ledger.md</text>
+  <text x="293" y="468" class="cs">Open loops</text>
+  <text x="293" y="486" class="cs">Locked event log</text>
+  <rect x="442.5" y="426.5" width="147" height="73" class="cell"/>
+  <text x="454" y="450" class="m">logs/hot.md</text>
+  <text x="454" y="468" class="cs">Open-loop summary</text>
+  <text x="454" y="486" class="cs">Built with no model</text>
+  <rect x="603.5" y="426.5" width="147" height="73" class="cell"/>
+  <text x="615" y="450" class="m">logs/handoff.md</text>
+  <text x="615" y="468" class="cs">What the last</text>
+  <text x="615" y="486" class="cs">session left</text>
+  <rect x="764.5" y="426.5" width="147" height="73" class="cell-out"/>
+  <text x="776" y="450" class="m">memory/</text>
+  <text x="776" y="468" class="cs">One file per memory</text>
+  <text x="776" y="486" class="cs">Versioned, not in git</text>
+  <!-- Scheduled jobs -->
+  <path d="M464,600 L464,516" class="edge" marker-end="url(#ah)" marker-start="url(#ah)"/>
+  <text x="478" y="550" class="n">Jobs read the vault and write logs and the ledger.</text>
+  <text x="478" y="568" class="n">Rules and memory are read-only to them (job guard).</text>
+  <rect x="104.5" y="600.5" width="823" height="135" class="box"/>
+  <rect x="104" y="600" width="824" height="2" class="a-data"/>
+  <text x="120" y="630" class="t">Scheduled jobs</text>
+  <text x="240" y="630" class="s">Windows Task Scheduler. One fresh claude -p per run, only the tools it needs</text>
+  <rect x="120.5" y="646.5" width="147" height="73" class="cell"/>
+  <rect x="120" y="646" width="148" height="2" class="a-model"/>
+  <text x="132" y="670" class="ms">03:30</text>
+  <text x="132" y="688" class="b">Dream</text>
+  <text x="132" y="706" class="cs">Sonnet, dollar cap</text>
+  <rect x="281.5" y="646.5" width="147" height="73" class="cell"/>
+  <rect x="281" y="646" width="148" height="2" class="a-model"/>
+  <text x="293" y="670" class="ms">04:00</text>
+  <text x="293" y="688" class="b">Nightly reset</text>
+  <text x="293" y="706" class="cs">Sonnet for the flush</text>
+  <rect x="442.5" y="646.5" width="147" height="73" class="cell"/>
+  <rect x="442" y="646" width="148" height="2" class="a-model"/>
+  <text x="454" y="670" class="ms">06:30</text>
+  <text x="454" y="688" class="b">Morning preview</text>
+  <text x="454" y="706" class="cs">Haiku</text>
+  <rect x="603.5" y="646.5" width="147" height="73" class="cell"/>
+  <rect x="603" y="646" width="148" height="2" class="a-model"/>
+  <text x="615" y="670" class="ms">09:00  20:00</text>
+  <text x="615" y="688" class="b">Email brief</text>
+  <text x="615" y="706" class="cs">Sonnet, drafts only</text>
+  <rect x="764.5" y="646.5" width="147" height="73" class="cell"/>
+  <rect x="764" y="646" width="148" height="2" class="a-script"/>
+  <text x="776" y="670" class="ms">every 30 min</text>
+  <text x="776" y="688" class="b">Watchdog</text>
+  <text x="776" y="706" class="cs">No model</text>
+  <!-- Results lane -->
+  <path d="M104,670 L72,670 L72,232" class="edge" marker-end="url(#ah)"/>
+  <text x="60" y="451.0" class="n" text-anchor="middle" transform="rotate(-90 60 451.0)">Job results, by the Telegram Bot API</text>
+  <text x="32" y="764" class="n">Drafts go to Gmail and you send them. Gmail send, reply, forward and trash are denied in the vault, the helpers and the jobs.</text>
+</svg>

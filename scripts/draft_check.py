@@ -40,6 +40,11 @@ DEFAULTS = {
     "required_cc": {},                   # e.g. {"first": ["partner@example.com"]}: kind -> addresses that must be on Cc
     "known_recipients_folder": "",       # e.g. "people": warn when a first/followup recipient has no page there
     "max_reply_words": 150,
+    "max_exclamations": 0,               # e.g. 1: at most one "!" in body and subject together (0 = no limit)
+    "reply_openers": [],                 # e.g. ["Perfect."]: a reply may open with one of these instead of a greeting
+    "short_confirm_max_words": 25,       # a reply that opens that way should stay this short (warning)
+    "error_patterns": [],                # [{"regex": "...", "message": "..."}]: anything you never want to send
+    "warn_patterns": [],                 # same shape, shown as warnings, e.g. relative days like "tomorrow"
 }
 
 
@@ -71,6 +76,12 @@ def check(f, rules=None):
     cc = [x.lower() for x in f.get("cc", [])]
     plain = re.sub(r"https?://\S+", "", body)   # judge the prose, not URLs
 
+    bangs = plain.count("!") + subject.count("!")
+    if r["max_exclamations"] and bangs > r["max_exclamations"]:
+        err.append(f'{bangs} exclamation points (your limit is {r["max_exclamations"]}).')
+    for rule in r["error_patterns"]:
+        if re.search(rule["regex"], plain + "\n" + subject, re.I):
+            err.append(rule.get("message") or f'Matches the error pattern {rule["regex"]}.')
     if r["forbid_semicolons"] and ";" in plain:
         err.append("Semicolon in the body. Use a comma or a new sentence.")
     if r["forbid_dashes"] and ("—" in plain or "–" in plain or "—" in subject):
@@ -95,8 +106,11 @@ def check(f, rules=None):
         err.append("A long raw URL is visible in the htmlBody text.")
 
     lines = [l for l in body.strip().splitlines()]
-    if r["greeting_regex"] and (not lines or not re.match(r["greeting_regex"], lines[0].strip())):
-        err.append('First line should be a greeting such as "Hi Sam," ending in a comma.')
+    first = lines[0].strip() if lines else ""
+    short_open = kind == "reply" and any(first.startswith(o) for o in r["reply_openers"])
+    if r["greeting_regex"] and not short_open and not re.match(r["greeting_regex"], first):
+        err.append('First line should be a greeting such as "Hi Sam," ending in a comma'
+                   + (f' (or one of {r["reply_openers"]} on a reply).' if r["reply_openers"] else '.'))
     fn = (f.get("first_name") or "").strip().lower()
     if r["name_in_subject_is_error"] and fn and re.search(r"\b%s\b" % re.escape(fn), subject.lower()):
         err.append("Recipient's name is in the subject.")
@@ -129,6 +143,15 @@ def check(f, rules=None):
     words = len(re.findall(r"\w+", plain))
     if kind == "reply" and r["max_reply_words"] and words > r["max_reply_words"]:
         warn.append(f"Reply is {words} words (your limit is {r['max_reply_words']}).")
+    if short_open and r["short_confirm_max_words"]:
+        closing = {c.strip().rstrip(",").lower() for c in r["closers"]} | {r["sign_off_name"].lower()}
+        body_words = [w for w in re.findall(r"\w+", plain) if w.lower() not in closing]
+        if len(body_words) > r["short_confirm_max_words"]:
+            warn.append(f'A reply that opens with "{first.split()[0]}" is meant to be a quick confirm; this one is '
+                        f'{len(body_words)} words (aim for {r["short_confirm_max_words"]} or fewer).')
+    for rule in r["warn_patterns"]:
+        if re.search(rule["regex"], plain + "\n" + subject, re.I):
+            warn.append(rule.get("message") or f'Matches the warning pattern {rule["regex"]}.')
     return {"ok": not err, "errors": err, "warnings": warn}
 
 

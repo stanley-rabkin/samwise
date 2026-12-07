@@ -13,6 +13,30 @@ $script:LogPath = Join-Path $PSScriptRoot 'watchers.log'
 # Run log: Start-RunLog / Stop-RunLog / Set-RunStatus, one JSON line per job in <vault>\logs\run-log.jsonl
 . (Join-Path $PSScriptRoot 'RunLog.ps1')
 
+# Job guard. Every claude -p run below loads job-settings.json, which this function writes from jobs.config.ps1.
+# Its PreToolUse hook (<vault>\scripts\job_guard.py) blocks edits to CLAUDE.md, memory, skills, settings and these
+# job files, and it sets ASSISTANT_JOB_RUN=1 so scripts\memory_write.py and dream.py apply refuse to write.
+# The variable is set only on the claude child process, never in this PowerShell session: the nightly reset starts
+# the bot from here, and the bot must keep its write access. If the settings cannot be written, the job fails
+# instead of running unguarded.
+$script:JobSettings = Join-Path $PSScriptRoot 'job-settings.json'
+function Update-JobSettings {
+    $guard = Join-Path $VaultPath 'scripts\job_guard.py'
+    if (-not (Test-Path $guard)) { throw "job guard not found at $guard" }
+    $slash = { param($p) ($p -replace '\\', '/') }
+    $protect = @('Common.ps1', 'RunLog.ps1', 'jobs.config.ps1', 'job-settings.json') |
+        ForEach-Object { '--protect "' + (& $slash (Join-Path $PSScriptRoot $_)) + '"' }
+    $cmd = '"{0}" -I "{1}" {2}' -f (& $slash $PythonExe), (& $slash $guard), ($protect -join ' ')
+    $hook = @{ type = 'command'; command = $cmd; timeout = 15 }
+    $settings = @{
+        env   = @{ ASSISTANT_JOB_RUN = '1' }
+        hooks = @{ PreToolUse = @(@{ matcher = 'Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell'; hooks = @($hook) }) }
+    }
+    $json = $settings | ConvertTo-Json -Depth 8
+    $old = if (Test-Path $script:JobSettings) { [IO.File]::ReadAllText($script:JobSettings) } else { '' }
+    if ($old -ne $json) { [IO.File]::WriteAllText($script:JobSettings, $json, [Text.UTF8Encoding]::new($false)) }
+}
+
 function Write-Log([string]$msg) {
     $line = '{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $msg
     Add-Content -Path $script:LogPath -Value $line -Encoding utf8
@@ -67,7 +91,8 @@ function Wait-Network([int]$maxSeconds = 300) {
 function Invoke-Claude([string]$prompt, [string]$model, [string[]]$allowedTools = @(), [string[]]$extraArgs = @()) {
     [void](Wait-Network)
     Add-RunClaude $model   # run log: record the model even if this call fails
-    $cliArgs = @('-p', '--model', $model, '--output-format', 'json') + $extraArgs
+    Update-JobSettings
+    $cliArgs = @('-p', '--model', $model, '--output-format', 'json', '--settings', $script:JobSettings) + $extraArgs
     if ($allowedTools.Count) { $cliArgs += @('--allowedTools', ($allowedTools -join ',')) }
     # Explicit UTF-8 pipes both ways: PowerShell 5.1's native piping can mangle non-ASCII text
     $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -79,6 +104,7 @@ function Invoke-Claude([string]$prompt, [string]$model, [string[]]$allowedTools 
     $psi.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
     $psi.StandardErrorEncoding = [Text.UTF8Encoding]::new($false)
     $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables['ASSISTANT_JOB_RUN'] = '1'   # memory_write.py and dream.py apply refuse writes
     $proc = [Diagnostics.Process]::Start($psi)
     $errTask = $proc.StandardError.ReadToEndAsync()
     $stdin = New-Object IO.StreamWriter($proc.StandardInput.BaseStream, [Text.UTF8Encoding]::new($false))

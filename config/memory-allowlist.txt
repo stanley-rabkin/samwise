@@ -1,0 +1,10 @@
+# Domains and addresses that may appear in memories and in dream or audit proposals.
+# Anything else (a URL or email address in memory text) is flagged as possibly injected: a memory should come from
+# you or the assistant, never from an email or web page. One entry per line:
+#   example.com          allows example.com and its subdomains in URLs
+#   someone@example.com  allows that one address
+#   @example.com         allows every address at that domain
+docs.anthropic.com
+docs.claude.com
+claude.ai
+github.com

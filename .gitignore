@@ -25,6 +25,13 @@ logs/ledger-state.json
 logs/.ledger.lock
 logs/hot.md
 logs/ledger-flush-unapplied-*.md
+logs/.memory.lock
+logs/memory-usage.json
+# Dream proposals and audits quote your chat; keep them out of git unless your remote is private and you want them.
+logs/dreams/
+logs/audits/
+jobs/windows/job-settings.json
+jobs/windows/tmp/
 
 # --- Tooling ---
 __pycache__/

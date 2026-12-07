@@ -9,6 +9,8 @@ title Assistant
 set "VAULT=C:\path\to\your\vault"
 cd /d "%VAULT%"
 set "RLOG=%~dp0restarts.log"
+rem The bot is the one place memory may be written; never let a job's flag leak into it.
+set "ASSISTANT_JOB_RUN="
 set "BOTARGS=--settings "%VAULT%\.claude\bot-settings.json" --channels plugin:telegram@claude-plugins-official"
 
 powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'bun.exe' -and $_.CommandLine -match 'server\.ts' }) { exit 1 } else { exit 0 }"

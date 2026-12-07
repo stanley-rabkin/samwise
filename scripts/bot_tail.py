@@ -51,9 +51,16 @@ def events(path):
                 continue
             msg = e.get("message") or {}
             content = msg.get("content")
+            att = e.get("attachment") or {}
+            text = None
             if e.get("type") == "user" and (e.get("origin") or {}).get("kind") == "channel":
                 text = content if isinstance(content, str) else " ".join(
                     b.get("text", "") for b in content or [] if isinstance(b, dict))
+            elif e.get("type") == "attachment" and att.get("type") == "queued_command":
+                # Messages that arrive while the bot is busy are stored as queued_command attachments, not as
+                # user turns. They are often corrections ("why didn't you check?"), so the flush must see them.
+                text = str(att.get("prompt", ""))
+            if text is not None:
                 for chat, user, ts, body in CHANNEL_RE.findall(text):
                     key = (chat, ts, body[:40])
                     if key in seen:

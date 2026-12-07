@@ -11,5 +11,14 @@
   "name_in_subject_is_error": true,
   "required_cc": {},
   "known_recipients_folder": "",
-  "max_reply_words": 150
+  "max_reply_words": 150,
+  "max_exclamations": 1,
+  "reply_openers": ["Perfect."],
+  "short_confirm_max_words": 25,
+  "error_patterns": [
+    {"regex": "\\bjust circling back\\b", "message": "\"Just circling back\" is on your never-write list. Say what you need."}
+  ],
+  "warn_patterns": [
+    {"regex": "\\b(tomorrow|tonight|next week)\\b", "message": "Relative day word. Drafts often sit a day before sending; give the date or drop it."}
+  ]
 }

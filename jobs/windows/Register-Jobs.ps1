@@ -28,6 +28,12 @@ $brief = @((New-ScheduledTaskTrigger -Daily -At '9:00 AM'), (New-ScheduledTaskTr
 Register-ScheduledTask -TaskName "$TaskPrefix Email Brief" -Action (New-JobAction 'Run-EmailBrief.ps1') -Trigger $brief `
     -Settings $settings -Force -Description 'Email brief and reply drafts since the last brief, to Telegram (Sonnet). Never sends email.' | Out-Null
 
+# Nightly dream: 3:30am, before the reset (proposes memory fixes; never applies them). On $AuditDay it also runs
+# the free memory audit.
+Register-ScheduledTask -TaskName "$TaskPrefix Dream" -Action (New-JobAction 'Run-Dream.ps1') `
+    -Trigger (New-ScheduledTaskTrigger -Daily -At '3:30 AM') -Settings $settings -Force `
+    -Description 'Reviews the last day for repeated mistakes and proposes memory fixes for you to approve (one capped model run)' | Out-Null
+
 # Nightly reset: 4am (flush chat to files, snapshot, fresh bot)
 $resetSettings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

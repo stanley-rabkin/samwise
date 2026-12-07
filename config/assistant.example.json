@@ -8,6 +8,7 @@
     ["Admin", "bill|tax|renew|insurance|appointment"],
     ["Assistant tooling", "script|job|register|ledger|skill|hook|usage"]
   ],
+  "memory_dir": "",
   "self_addresses": [],
   "approval_window_minutes": 60,
   "telegram": {

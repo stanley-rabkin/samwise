@@ -25,3 +25,8 @@ $LauncherPath = Join-Path $PSScriptRoot 'Start-Assistant.cmd'
 # Nightly reset: also run `git push` for the vault after the snapshot commit. Only turn this on after you have
 # a PRIVATE remote set up and checked that .gitignore keeps every secret out.
 $PushBackup = $false
+
+# Nightly dream: the most its one model run may cost (passed to claude --max-budget-usd), and the weekday the free
+# memory audit runs with it.
+$DreamBudgetUsd = '1.00'
+$AuditDay = 'Sunday'

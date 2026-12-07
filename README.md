@@ -1,4 +1,4 @@
-# samwise-kit
+# Samwise
 
 A personal assistant you text from your phone, where the model does the thinking and small, plain scripts decide what it is allowed to touch.
 
@@ -278,4 +278,4 @@ Built on:
 - Python's standard library, PowerShell, Windows Task Scheduler and Git.
 - [Obsidian](https://obsidian.md), optional, for reading the vault.
 
-License: not decided yet. Until one is added, the default applies and all rights are reserved, so please ask before reusing the code.
+License: [MIT](LICENSE).
